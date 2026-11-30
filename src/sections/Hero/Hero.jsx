@@ -37,14 +37,30 @@ const escapeHtml = (value) =>
     return entities[char];
   });
 
-const createRegistrationFormTemplate = (branches, t, isArabic) => {
+const createRegistrationFormTemplate = (t, isArabic) => {
   const positions = positionKeys.map((key) => ({
     value: t(`hero.registration.positions.${key}`),
     label: t(`hero.registration.positions.${key}`),
   }));
 
+  const months = Array.from({ length: 12 }, (_, index) => {
+    const month = index + 1;
+
+    const monthName = new Intl.DateTimeFormat(
+      isArabic ? "ar-EG" : "en",
+      { month: "long", timeZone: "UTC" }
+    ).format(new Date(Date.UTC(2020, index, 1)));
+
+    return `
+      <option value="${month}">
+        ${escapeHtml(monthName)}
+      </option>
+    `;
+  }).join("");
+
   return `
     <div class="swal-player-form" dir="${isArabic ? "rtl" : "ltr"}">
+
       <div class="swal-image-wrapper">
         <div id="imagePicker" class="swal-image-picker">
           <img
@@ -53,37 +69,82 @@ const createRegistrationFormTemplate = (branches, t, isArabic) => {
             style="display:none"
             alt="${escapeHtml(t("hero.registration.image"))}"
           />
+
           <div id="placeholderIcon" class="swal-placeholder">
             👤
           </div>
+
           <div class="swal-plus">+</div>
         </div>
+
         <input
           type="file"
           id="fileInput"
           accept="image/jpeg,image/png,image/webp"
           hidden
         />
+
         <p class="swal-hint">
           ${escapeHtml(t("hero.registration.imageHint"))} *
         </p>
       </div>
+
       <div class="swal-grid">
+
         <input
           id="player-name"
           type="text"
           maxlength="100"
           placeholder="${escapeHtml(t("hero.registration.playerName"))} *"
         />
-        <input
-          id="birth-date"
-          type="date"
-          aria-label="${escapeHtml(t("hero.registration.birthDate"))}"
-        />
+
+        <div class="swal-birth-date-field">
+
+          <label class="swal-birth-date-label">
+            ${escapeHtml(t("hero.registration.birthDate"))} *
+          </label>
+
+          <div class="swal-birth-date-selects">
+
+            <select
+              id="birth-day"
+              aria-label="${isArabic ? "اليوم" : "Day"}"
+              disabled
+            >
+              <option value="">
+                ${isArabic ? "اليوم" : "Day"}
+              </option>
+            </select>
+
+            <select
+              id="birth-month"
+              aria-label="${isArabic ? "الشهر" : "Month"}"
+            >
+              <option value="">
+                ${isArabic ? "الشهر" : "Month"}
+              </option>
+
+              ${months}
+            </select>
+
+            <select
+              id="birth-year"
+              aria-label="${isArabic ? "السنة" : "Year"}"
+            >
+              <option value="">
+                ${isArabic ? "السنة" : "Year"}
+              </option>
+            </select>
+
+          </div>
+
+        </div>
+
         <select id="player-position">
           <option value="">
             ${escapeHtml(t("hero.registration.selectPosition"))} *
           </option>
+
           ${positions
             .map(
               (position) => `
@@ -94,20 +155,7 @@ const createRegistrationFormTemplate = (branches, t, isArabic) => {
             )
             .join("")}
         </select>
-        <select id="player-branch">
-          <option value="">
-            ${escapeHtml(t("hero.registration.selectBranch"))} *
-          </option>
-          ${branches
-            .map(
-              (branch) => `
-                <option value="${escapeHtml(branch.id)}">
-                  ${escapeHtml(branch.branch_name)}
-                </option>
-              `
-            )
-            .join("")}
-        </select>
+
         <input
           id="parent-phone"
           type="tel"
@@ -117,12 +165,14 @@ const createRegistrationFormTemplate = (branches, t, isArabic) => {
           oninput="this.value = this.value.replace(/[^0-9]/g, '')"
           placeholder="${escapeHtml(t("hero.registration.phone"))} *"
         />
+
         <textarea
           id="medical-notes"
           placeholder="${escapeHtml(t("hero.registration.medicalNotes"))}"
           rows="3"
           maxlength="1000"
         ></textarea>
+
         <div class="swal-declaration">
           <p>
             <strong>
@@ -132,6 +182,7 @@ const createRegistrationFormTemplate = (branches, t, isArabic) => {
             ${escapeHtml(t("hero.registration.declaration"))}
           </p>
         </div>
+
       </div>
     </div>
   `;
@@ -168,6 +219,10 @@ const getDateYearsAgo = (years) => {
   date.setFullYear(date.getFullYear() - years);
 
   return formatLocalDate(date);
+};
+
+const getDaysInMonth = (year, month) => {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
 };
 
 const isValidDate = (value) => {
@@ -295,12 +350,11 @@ export default function HeroSection() {
     let previewUrl = null;
 
     try {
-      const { data: branches, error: branchesError } = await supabase.rpc(
-        "get_public_registration_branches",
-        {
+      // جلب الفرع المتاح للأكاديمية
+      const { data: branches, error: branchesError } =
+        await supabase.rpc("get_public_registration_branches", {
           p_academy_id: ACADEMY_ID,
-        }
-      );
+        });
 
       if (branchesError) {
         throw branchesError;
@@ -322,8 +376,13 @@ export default function HeroSection() {
           text: registrationText("noBranchesMessage"),
           scrollbarPadding: false,
         });
+
         return;
       }
+
+      // استخدام الفرع الوحيد تلقائيًا دون إظهار اختيار للمستخدم
+      const selectedBranch = availableBranches[0];
+      const branchId = selectedBranch.id;
 
       const handleImageClick = () => {
         document.getElementById("fileInput")?.click();
@@ -373,14 +432,13 @@ export default function HeroSection() {
 
       const result = await Swal.fire({
         title: registrationText("title"),
-        html: createRegistrationFormTemplate(
-          availableBranches,
-          t,
-          isArabic
-        ),
+
+        html: createRegistrationFormTemplate(t, isArabic),
+
         showCancelButton: true,
         confirmButtonText: registrationText("submit"),
         cancelButtonText: registrationText("cancel"),
+
         scrollbarPadding: false,
         focusConfirm: false,
 
@@ -393,12 +451,75 @@ export default function HeroSection() {
             .getElementById("fileInput")
             ?.addEventListener("change", handleImageChange);
 
-          const birthDateInput = document.getElementById("birth-date");
+          const birthDay = document.getElementById("birth-day");
+          const birthMonth = document.getElementById("birth-month");
+          const birthYear = document.getElementById("birth-year");
 
-          if (birthDateInput) {
-            birthDateInput.max = getDateYearsAgo(4);
-            birthDateInput.min = getDateYearsAgo(20);
+          if (!birthDay || !birthMonth || !birthYear) {
+            return;
           }
+
+          const minDate = getDateYearsAgo(16);
+          const maxDate = getDateYearsAgo(4);
+
+          const minYear = Number(minDate.slice(0, 4));
+          const maxYear = Number(maxDate.slice(0, 4));
+
+          // إضافة السنوات المسموح بها
+          for (let year = maxYear; year >= minYear; year--) {
+            const option = document.createElement("option");
+
+            option.value = year;
+            option.textContent = year;
+
+            birthYear.appendChild(option);
+          }
+
+          // تحديث الأيام طبقًا للشهر والسنة وحدود العمر
+          const updateBirthDays = () => {
+            const selectedYear = Number(birthYear.value);
+            const selectedMonth = Number(birthMonth.value);
+
+            birthDay.innerHTML = `
+              <option value="">
+                ${isArabic ? "اليوم" : "Day"}
+              </option>
+            `;
+
+            if (!selectedYear || !selectedMonth) {
+              birthDay.disabled = true;
+              return;
+            }
+
+            birthDay.disabled = false;
+
+            const daysCount = getDaysInMonth(
+              selectedYear,
+              selectedMonth
+            );
+
+            for (let day = 1; day <= daysCount; day++) {
+              const formattedDate =
+                `${selectedYear}-` +
+                `${String(selectedMonth).padStart(2, "0")}-` +
+                `${String(day).padStart(2, "0")}`;
+
+              // عدم عرض الأيام خارج العمر المسموح
+              if (formattedDate < minDate || formattedDate > maxDate) {
+                continue;
+              }
+
+              const option = document.createElement("option");
+
+              option.value = day;
+              option.textContent = day;
+
+              birthDay.appendChild(option);
+            }
+          };
+
+          birthMonth.addEventListener("change", updateBirthDays);
+          birthYear.addEventListener("change", updateBirthDays);
         },
 
         willClose: () => {
@@ -420,11 +541,17 @@ export default function HeroSection() {
             .getElementById("player-name")
             ?.value.trim();
 
-          const birthDate = document.getElementById("birth-date")?.value;
+          const birthDay = document.getElementById("birth-day")?.value;
+          const birthMonth = document.getElementById("birth-month")?.value;
+          const birthYear = document.getElementById("birth-year")?.value;
 
-          const position = document.getElementById("player-position")?.value;
+          const birthDate =
+            birthDay && birthMonth && birthYear
+              ? `${birthYear}-${String(birthMonth).padStart(2, "0")}-${String(birthDay).padStart(2, "0")}`
+              : "";
 
-          const branchId = document.getElementById("player-branch")?.value;
+          const position =
+            document.getElementById("player-position")?.value;
 
           const phoneValue = document
             .getElementById("parent-phone")
@@ -452,7 +579,6 @@ export default function HeroSection() {
             !playerName ||
             !birthDate ||
             !position ||
-            !branchId ||
             !phoneValue
           ) {
             return Swal.showValidationMessage(
@@ -466,7 +592,7 @@ export default function HeroSection() {
             );
           }
 
-          const minDate = getDateYearsAgo(20);
+          const minDate = getDateYearsAgo(16);
           const maxDate = getDateYearsAgo(4);
 
           if (birthDate < minDate || birthDate > maxDate) {
@@ -475,11 +601,7 @@ export default function HeroSection() {
             );
           }
 
-          const selectedBranch = availableBranches.find(
-            (branch) => String(branch.id) === String(branchId)
-          );
-
-          if (!selectedBranch) {
+          if (!branchId) {
             return Swal.showValidationMessage(
               registrationText("invalidBranch")
             );
@@ -495,7 +617,7 @@ export default function HeroSection() {
             playerName,
             birthDate,
             position,
-            branchId: selectedBranch.id,
+            branchId,
             phone,
             medicalNotes,
           };
@@ -581,6 +703,8 @@ export default function HeroSection() {
         throw error;
       }
     } catch (error) {
+      console.error("Registration error:", error);
+
       Swal.fire({
         icon: "error",
         title: registrationText("error"),
@@ -624,6 +748,7 @@ export default function HeroSection() {
     <section className="hero">
       <div className="hero-container">
         <div className="hero-main">
+
           {/* Content */}
           <div className="hero-content">
             <div className="hero-badge">
@@ -638,21 +763,6 @@ export default function HeroSection() {
               {t("hero.desc")}
             </p>
 
-            {/* <div className="hero-highlights">
-              <div className="hero-highlight">
-                <span className="highlight-icon">✓</span>
-                <span>{t("hero.highlights.training")}</span>
-              </div>
-              <div className="hero-highlight">
-                <span className="highlight-icon">✓</span>
-                <span>{t("hero.highlights.followUp")}</span>
-              </div>
-              <div className="hero-highlight">
-                <span className="highlight-icon">✓</span>
-                <span>{t("hero.highlights.registration")}</span>
-              </div>
-            </div> */}
-
             <div className="hero-actions">
               <button
                 type="button"
@@ -660,6 +770,7 @@ export default function HeroSection() {
                 onClick={handleRegistration}
               >
                 <span>{registrationText("title")}</span>
+
                 <span className="hero-btn-arrow">
                   {isArabic ? "←" : "→"}
                 </span>
@@ -672,6 +783,7 @@ export default function HeroSection() {
                 <div className="search-icon">
                   <FontAwesomeIcon icon={faSearch} />
                 </div>
+
                 <div>
                   <h5>{t("hero.search.title")}</h5>
                   <p>{t("hero.search.description")}</p>
@@ -684,11 +796,14 @@ export default function HeroSection() {
                   className="search-input"
                   placeholder={t("hero.search.placeholder")}
                   value={playerCode}
-                  onChange={(event) => setPlayerCode(event.target.value)}
+                  onChange={(event) =>
+                    setPlayerCode(event.target.value)
+                  }
                   onKeyDown={(event) => {
                     if (event.key === "Enter") handleSearch();
                   }}
                 />
+
                 <button
                   type="button"
                   className="btn-search-custom"
@@ -705,6 +820,7 @@ export default function HeroSection() {
           <div className="hero-visual">
             <div className="hero-image">
               <div className="hero-image-overlay"></div>
+
               <div className="hero-image-content">
                 <span className="hero-image-line"></span>
                 <p>{t("hero.imageCaption")}</p>
@@ -719,6 +835,7 @@ export default function HeroSection() {
 
             <div className="hero-championship-card">
               <div className="championship-icon">🏆</div>
+
               <div>
                 <strong>{championships}+</strong>
                 <span>{t("hero.championships")}</span>
@@ -729,9 +846,22 @@ export default function HeroSection() {
 
         {/* Statistics */}
         <div className="hero-stats">
-          <StatItem value={players} label={t("hero.players")} plus />
-          <StatItem value={coaches} label={t("hero.coaches")} />
-          <StatItem value={championships} label={t("hero.championships")} plus />
+          <StatItem
+            value={players}
+            label={t("hero.players")}
+            plus
+          />
+
+          <StatItem
+            value={coaches}
+            label={t("hero.coaches")}
+          />
+
+          <StatItem
+            value={championships}
+            label={t("hero.championships")}
+            plus
+          />
         </div>
       </div>
     </section>
