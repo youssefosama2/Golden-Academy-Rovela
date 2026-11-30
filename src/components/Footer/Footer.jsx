@@ -179,7 +179,7 @@ export default function Footer() {
         <div className="footer-bottom">
           <Row className="align-items-center gy-4">
             {/* Social Media */}
-            <Col lg={4} md={6}>
+            <Col lg={3} md={6}>
               <div className="footer-social-wrapper">
                 <span className="footer-social-title">
                   {t("footer.social_title")}
@@ -200,21 +200,31 @@ export default function Footer() {
                 </div>
               </div>
             </Col>
+            
+            {/* Copyright */}
+            <Col lg={6}>
+              <p className="footer-copyright">
+                © {currentYear} Eleven Academy 11 — جميع الحقوق محفوظة |
+                {" "}
+                Powered by{" "}
+                <a
+                  href="https://rovela-manager.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="ROVELA Manager - Football Academy Management System"
+                >
+                  ROVELA Manager
+                </a>
+              </p>
+            </Col>
 
             {/* Policies */}
-            <Col lg={4} md={6}>
+            <Col lg={3} md={6}>
               <div className="footer-policy-links">
                 <a href="#!">{t("footer.privacy")}</a>
                 <span />
                 <a href="#!">{t("footer.payment_policy")}</a>
               </div>
-            </Col>
-
-            {/* Copyright */}
-            <Col lg={4}>
-              <p className="footer-copyright">
-                {t("footer.rights")}
-              </p>
             </Col>
           </Row>
         </div>

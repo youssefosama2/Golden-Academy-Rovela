@@ -34,7 +34,7 @@ const Pricing = () => {
 
   return (
     <>
-      <section className="pricing-section" id="pricing">
+      {/* <section className="pricing-section" id="pricing">
         <Container>
           <div className="pricing-header text-center">
             <span className="pricing-eyebrow">
@@ -123,7 +123,7 @@ const Pricing = () => {
             ))}
           </Row>
         </Container>
-      </section>
+      </section> */}
 
       <section className="quote-section">
         <Container>

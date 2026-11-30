@@ -338,6 +338,14 @@
       "position": "Position",
       "playerCode": "Player Code",
       "player": "Player",
+      "subscriptionStatus": "Subscription Status",
+      "subscriptionExpiry": "Subscription Expiry",
+      "subscriptionStatuses": {
+        "active": "Active",
+        "expiringSoon": "Expiring Soon",
+        "expired": "Expired",
+        "noSubscription": "No Subscription"
+      },
       "positions": {
         "goalkeeper": "Goalkeeper (GK)",
         "centerBack": "Center Back (CB)",

@@ -438,7 +438,7 @@
 .footer-copyright {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 5px;
   margin: 0;
   color: #8798ad;
@@ -796,4 +796,14 @@
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
   }
+}
+.footer-copyright a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.footer-copyright a:hover {
+  color: #fff;
 }

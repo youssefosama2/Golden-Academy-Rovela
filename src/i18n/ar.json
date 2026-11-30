@@ -338,6 +338,14 @@
       "position": "المركز",
       "playerCode": "رقم اللاعب",
       "player": "لاعب",
+      "subscriptionStatus": "حالة الاشتراك",
+      "subscriptionExpiry": "انتهاء الاشتراك",
+      "subscriptionStatuses": {
+        "active": "نشط",
+        "expiringSoon": "قرب الانتهاء",
+        "expired": "منتهي",
+        "noSubscription": "لا يوجد اشتراك"
+      },
       "positions": {
         "goalkeeper": "حارس مرمى (GK)",
         "centerBack": "قلب دفاع (CB)",
