@@ -264,7 +264,7 @@ html[dir="ltr"] .hero-register-btn:hover .hero-btn-arrow {
   min-height: 350px;
   overflow: hidden;
   border-radius: 21px;
-  background: var(--bg-secondary) url("/assets/img/hero.jpeg") center/cover no-repeat;
+  background: var(--bg-secondary) url("/assets/img/image-2e34754e.jpg") center/cover no-repeat;
   box-shadow: var(--shadow-md);
 }
 .hero-image-overlay {
